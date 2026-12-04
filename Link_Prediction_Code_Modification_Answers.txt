@@ -1,0 +1,279 @@
+LINK PREDICTION – CODE MODIFICATION QUESTIONS WITH CODE ANSWERS
+Based on the submitted link_prediction.py implementation.
+Each task says exactly where to edit. Save the file before running the command.
+
+1. Change the Katz beta value to 0.2
+Question: Modify the program so Katz uses beta = 0.2 instead of 0.1. Run it for K = 5.
+CODE CHANGE:
+At the top of link_prediction.py, change:
+BETA = 0.1
+
+to:
+BETA = 0.2
+RUN / EXPECTED OUTPUT:
+Command:
+py link_prediction.py 5
+
+Expected top 5 Katz rows (node1 node2 score):
+285 303 5183.6313600000
+107 122 5007.4186240000
+17 94 4986.3772160000
+150 303 4851.0406400000
+258 293 4649.9630080000
+
+Jaccard.txt should remain unchanged because Jaccard does not use beta.
+
+---------------------------------------------------------------------------
+
+2. Consider Katz walks only up to length 4
+Question: Change Katz so it counts walks of lengths 2, 3 and 4 only.
+CODE CHANGE:
+Change:
+MAX_LEN = 6
+
+to:
+MAX_LEN = 4
+
+No other code change is needed. katz_scores() already uses max_len in its loop.
+RUN / EXPECTED OUTPUT:
+Command:
+py link_prediction.py 5
+
+Expected top 5 Katz rows:
+285 303 6.5188000000
+17 94 6.3318000000
+150 303 6.0265000000
+276 287 5.8648000000
+258 293 5.7866000000
+
+---------------------------------------------------------------------------
+
+3. Display the degree of a node entered by the user
+Question: Ask the user for a node ID and print its degree.
+CODE CHANGE:
+In run(), immediately after adj = load_graph(data_path), add:
+node = int(input("Enter node ID: "))
+print("Degree:", len(adj.get(node, [])))
+RUN / EXPECTED OUTPUT:
+Example interaction:
+py link_prediction.py 5
+Enter node ID: 10
+Degree: <number of neighbours of node 10 in the loaded dataset>
+
+The degree is computed as the length of that node's adjacency list. If the ID is absent, get() returns an empty list and the degree prints as 0.
+
+---------------------------------------------------------------------------
+
+4. Print all neighbours of a given node
+Question: Read a node ID and display its neighbours.
+CODE CHANGE:
+In run(), immediately after adj = load_graph(data_path), add:
+node = int(input("Enter node ID: "))
+print("Neighbours:", adj.get(node, []))
+RUN / EXPECTED OUTPUT:
+Example interaction:
+py link_prediction.py 5
+Enter node ID: 10
+Neighbours: [ ... ]
+
+The list shown is the actual sorted adjacency list for node 10. Use another valid node ID if your teacher specifies one.
+
+---------------------------------------------------------------------------
+
+5. Exclude Jaccard candidates whose score is zero
+Question: Write only non-edges having at least one common neighbour (Jaccard score greater than zero).
+CODE CHANGE:
+Inside jaccard_scores(), find:
+scores[(u, v)] = inter / union if union else 0.0
+
+Replace it with:
+if union and inter > 0:
+    scores[(u, v)] = inter / union
+RUN / EXPECTED OUTPUT:
+Command:
+py link_prediction.py 10
+
+Expected behaviour: Jaccard.txt contains only non-edges with a positive Jaccard score. If fewer than K candidates have positive scores, fewer than K rows are written. Katz.txt is unaffected.
+
+---------------------------------------------------------------------------
+
+6. Keep only Jaccard scores of at least 0.5
+Question: Modify Jaccard ranking so candidates with score below 0.5 are ignored.
+CODE CHANGE:
+Inside jaccard_scores(), replace the score assignment with:
+score = inter / union if union else 0.0
+if score >= 0.5:
+    scores[(u, v)] = score
+RUN / EXPECTED OUTPUT:
+Command:
+py link_prediction.py 10
+
+Expected top Jaccard rows on the supplied data (the first five):
+276 291 0.6666666667
+136 269 0.6521739130
+269 280 0.6458333333
+26 318 0.6216216216
+28 97 0.6136363636
+
+If you ask for more than the number of qualifying pairs, the file will contain fewer than K rows.
+
+---------------------------------------------------------------------------
+
+7. Print scores to 4 decimal places
+Question: Change the output score precision from 10 decimal places to 4.
+CODE CHANGE:
+In write_output(), find:
+f.write(f"{u} {v} {sc:.10f}\\n")
+
+Change it to:
+f.write(f"{u} {v} {sc:.4f}\\n")
+RUN / EXPECTED OUTPUT:
+Command:
+py link_prediction.py 5
+
+Example: a score such as 0.6666666667 is written as 0.6667. Both Jaccard.txt and Katz.txt use the new precision.
+
+---------------------------------------------------------------------------
+
+8. Change the program to print the top 3 results regardless of the entered K
+Question: Make the program always output only 3 ranked pairs.
+CODE CHANGE:
+In run(), replace:
+jc = top_k(jaccard_scores(adj), k)
+ks = top_k(katz_scores(adj), k)
+
+with:
+jc = top_k(jaccard_scores(adj), 3)
+ks = top_k(katz_scores(adj), 3)
+RUN / EXPECTED OUTPUT:
+Command:
+py link_prediction.py 10
+
+Expected behaviour: each output file contains exactly 3 result rows (plus its two header lines), even though K=10 was entered. The printed messages still use the original k unless you also change those print strings.
+
+---------------------------------------------------------------------------
+
+9. Print the node having the highest degree
+Question: Find and print the node with the maximum degree.
+CODE CHANGE:
+In run(), immediately after adj = load_graph(data_path), add:
+max_node = max(adj, key=lambda v: len(adj[v]))
+print("Maximum degree node:", max_node)
+print("Maximum degree:", len(adj[max_node]))
+RUN / EXPECTED OUTPUT:
+Command:
+py link_prediction.py 5
+
+Expected behaviour: the program prints the ID of a highest-degree node and its degree before the normal graph counts. If there is a tie, max() returns the first maximum encountered in the dictionary's iteration order.
+
+---------------------------------------------------------------------------
+
+10. Add a minimum-degree condition to Jaccard candidates
+Question: Calculate Jaccard only for missing-edge pairs where both endpoint nodes have degree at least 5.
+CODE CHANGE:
+In jaccard_scores(), inside the loop:
+for u, v in non_edges(adj):
+
+add these lines immediately after it:
+if len(adj[u]) < 5 or len(adj[v]) < 5:
+    continue
+RUN / EXPECTED OUTPUT:
+Command:
+py link_prediction.py 10
+
+Expected behaviour: Jaccard.txt ranks only non-edges for which both nodes have degree >= 5. Katz.txt is unaffected. If fewer than K pairs qualify, fewer rows are written.
+
+---------------------------------------------------------------------------
+
+11. Change the tie-breaking order to descending node IDs
+Question: If scores are equal, place the pair with larger node IDs first.
+CODE CHANGE:
+In top_k(), replace:
+ranked = sorted(scores.items(), key=lambda item: (-item[1], item[0]))
+
+with:
+ranked = sorted(scores.items(),
+                key=lambda item: (-item[1], -item[0][0], -item[0][1]))
+RUN / EXPECTED OUTPUT:
+Command:
+py link_prediction.py 10
+
+Expected behaviour: scores are still sorted highest-first. Only pairs with equal scores change order; ties are now resolved by larger first node ID, then larger second node ID.
+
+---------------------------------------------------------------------------
+
+12. Write Jaccard results to a separate filename
+Question: Save the Jaccard ranking as Jaccard_TopK.txt instead of Jaccard.txt.
+CODE CHANGE:
+In run(), find:
+write_output(os.path.join(outdir, "Jaccard.txt"), jc,
+
+Change only the filename to:
+write_output(os.path.join(outdir, "Jaccard_TopK.txt"), jc,
+RUN / EXPECTED OUTPUT:
+Command:
+py link_prediction.py 10
+
+Expected behaviour: a new file named Jaccard_TopK.txt is created in the output directory. Katz.txt keeps its existing name.
+
+---------------------------------------------------------------------------
+
+13. Count and print isolated vertices
+Question: Print how many vertices have degree zero.
+CODE CHANGE:
+In run(), immediately after adj = load_graph(data_path), add:
+isolated = [v for v, nb in adj.items() if len(nb) == 0]
+print("Isolated vertices:", len(isolated))
+RUN / EXPECTED OUTPUT:
+Command:
+py link_prediction.py 5
+
+Expected behaviour: the program prints the count of nodes whose adjacency list is empty. It then continues with the normal calculations.
+
+---------------------------------------------------------------------------
+
+14. Reject K = 0 as invalid
+Question: Change validation so K must be strictly greater than zero.
+CODE CHANGE:
+In main(), find:
+if k < 0:
+    sys.exit("K must be non-negative")
+
+Replace with:
+if k <= 0:
+    sys.exit("K must be a positive integer")
+RUN / EXPECTED OUTPUT:
+Command:
+py link_prediction.py 0
+
+Expected output:
+K must be a positive integer
+
+The program exits without generating new rankings.
+
+---------------------------------------------------------------------------
+
+15. Add an option to show the common-neighbour count for the top Jaccard pair
+Question: After calculating the top Jaccard ranking, print the number of common neighbours for its first pair.
+CODE CHANGE:
+In run(), immediately after jc = top_k(jaccard_scores(adj), k), add:
+if jc:
+    (u, v), score = jc[0]
+    common = set(adj[u]) & set(adj[v])
+    print("Top Jaccard pair:", (u, v))
+    print("Common neighbours:", len(common))
+    print("Common nodes:", sorted(common))
+RUN / EXPECTED OUTPUT:
+Command:
+py link_prediction.py 5
+
+Expected behaviour: before the files are written, the program prints the highest-ranked Jaccard pair, the count of shared neighbours and their IDs. The ranking/output files remain the same.
+
+---------------------------------------------------------------------------
+
+GENERAL RUN COMMANDS
+py link_prediction.py 10
+py link_prediction.py 5
+py -m unittest -v test_link_prediction.py
+Keep link_prediction.py and contact-high-school-proj-graph.txt in the same folder.
+Open Command Prompt in that folder before running.
